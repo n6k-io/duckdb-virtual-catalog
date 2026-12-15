@@ -45,6 +45,8 @@ clear error where it can, but it does not have to stay safe. Examples:
 - Registering a host-API function under a built-in's name on the source.
 - Adding an unsafe function to the whitelist.
 - Granting a policy that exposes more than intended.
+- Granting a view that exposes more than intended. A view reads the tables below it with the
+  owner's rights, so their grants and policies do not apply to it.
 
 ## Accepted leaks
 

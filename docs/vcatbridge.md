@@ -253,6 +253,11 @@ A grant may name a source **view** as well as a table. A view takes `select`
 only and its predicate is compiled against the view's columns. On the target it
 is a `crossing` table entry with `verbs` `[select]` and no primary key.
 
+As in Postgres, a view reads the tables below it with its owner's rights. Only the
+view's own grant and policy apply: the tables it reads need no grant, may be in
+another catalog, and their policies do not filter the view. A table's policy
+applies when that table is read directly.
+
 `update` and `delete` can be granted without `select`. An `UPDATE` or `DELETE`
 that reads the rows it writes — see [Row policies](#row-policies) — is then
 refused.

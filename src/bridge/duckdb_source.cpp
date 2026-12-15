@@ -580,10 +580,14 @@ unique_ptr<ParsedExpression> Filled(unique_ptr<ParsedExpression> predicate,
 	return predicate;
 }
 
-//! Stands the table behind its select policy: a floor with a policy binds to
+//! Stands the table or view behind its select policy: a floor with a policy binds to
 //! `SELECT *, rowid FROM catalog.schema.table WHERE <using>` (a view has no rowid), one without binds to the table.
 unique_ptr<TableRef> PolicyFloor(ClientContext &context, GrantBook &grants, const case_insensitive_map_t<Value> &values,
                                  const string &catalog, const CrossingFloor &floor) {
+	if (!floor.catalog.empty()) {
+		throw PermissionException("vcatbridge: '%s.%s.%s' is outside this bridge's source catalog '%s'", floor.catalog,
+		                          floor.schema, floor.table, catalog);
+	}
 	if (floor.verb != CrossingVerb::SELECT && !floor.reads_rows) {
 		return nullptr;
 	}
@@ -2099,6 +2103,13 @@ void ThrowIfCreateDeclaresForeignKey(const DdlTarget &ddl) {
 	}
 }
 
+//! A view reads the tables below it as the source's owner, so one the target wrote would read ungranted tables.
+void ThrowIfCreateIsView(const DdlTarget &ddl) {
+	if (ddl.create->type == CatalogType::VIEW_ENTRY) {
+		throw PermissionException("vcatbridge: the target cannot create a view on the source");
+	}
+}
+
 //! Non-constant defaults, CHECKs and generated columns are stored on the source and run on the owner's later
 //! inserts; an ALTER COLUMN TYPE ... USING cast runs on the source at once. Each would run over rows the
 //! target cannot see.
@@ -2226,11 +2237,7 @@ void RecordDdl(const shared_ptr<GrantBook> &book, GrantLedger &ledger, const Ddl
 		SourceGrant grant;
 		grant.discovered_key = DeclaredKeyColumns(*ddl.create);
 		grant.key = grant.discovered_key;
-		auto view = ddl.create->type == CatalogType::VIEW_ENTRY;
 		for (auto verb : CrossingVerbs()) {
-			if (view && verb != CrossingVerb::SELECT && verb != CrossingVerb::CREATE && verb != CrossingVerb::DROP) {
-				continue;
-			}
 			grant.Allow(verb);
 		}
 		shared_ptr<SourceGrant> replaced;
@@ -2295,6 +2302,7 @@ void ShapeDdl(ClientContext &context, const string &catalog, const shared_ptr<Gr
 	auto ddl = DdlTargetOf(statement);
 	switch (ddl.verb) {
 	case CrossingVerb::CREATE:
+		ThrowIfCreateIsView(ddl);
 		ThrowIfCreateDeclaresForeignKey(ddl);
 		ThrowIfDdlCarriesExpression(ddl);
 		break;
