@@ -1,5 +1,5 @@
 # name: test/sql/bridge/view.test
-# description: a source view is bridged read-only; its base tables' grants and policies apply to the caller.
+# description: a source view is bridged read-only under its own grant and policy; the tables below it are read as the owner.
 # group: [bridge]
 
 require vcatbridge
@@ -17,6 +17,42 @@ SELECT id, upper(name), amt::BIGINT, tenant FROM memory.main.orders WHERE amt > 
 statement ok
 CREATE VIEW memory.main.by_tenant AS
 SELECT tenant, sum(amt) AS total FROM memory.main.orders GROUP BY tenant ORDER BY tenant;
+
+statement ok
+CREATE TABLE memory.main.secret(id INTEGER, word VARCHAR);
+
+statement ok
+INSERT INTO memory.main.secret VALUES (1,'a'),(2,'b');
+
+statement ok
+CREATE VIEW memory.main.over_secret AS SELECT * FROM memory.main.secret;
+
+statement ok
+CREATE VIEW memory.main.tenant_orders AS SELECT id, name, tenant FROM memory.main.orders;
+
+statement ok
+CREATE VIEW memory.main.over_view AS SELECT id, name FROM memory.main.tenant_orders WHERE id > 1;
+
+statement ok
+CREATE VIEW memory.main.ungranted_view AS SELECT * FROM memory.main.orders;
+
+statement ok
+ATTACH ':memory:' AS m1;
+
+statement ok
+CREATE TABLE m1.main.av(id INTEGER);
+
+statement ok
+INSERT INTO m1.main.av VALUES (100),(200);
+
+statement ok
+CREATE TABLE memory.main.av(id INTEGER);
+
+statement ok
+INSERT INTO memory.main.av VALUES (1),(2);
+
+statement ok
+CREATE VIEW memory.main.other_catalog AS SELECT * FROM m1.main.av;
 
 statement ok
 SELECT vcatbridge_register_source('v2_view', 'memory', 'tok_view');
@@ -60,6 +96,18 @@ statement ok
 SELECT vcatbridge_set_policy('v2_view', 'main.by_tenant', 'select', 'true');
 
 statement ok
+SELECT vcatbridge_set_policy('v2_view', 'main.over_secret', 'select', 'true');
+
+statement ok
+SELECT vcatbridge_set_policy('v2_view', 'main.tenant_orders', 'select', 'tenant = $tenant');
+
+statement ok
+SELECT vcatbridge_set_policy('v2_view', 'main.over_view', 'select', 'true');
+
+statement ok
+SELECT vcatbridge_set_policy('v2_view', 'main.other_catalog', 'select', 'true');
+
+statement ok
 ATTACH '' AS b (TYPE vcatbridge, ID 'v2_view', TOKEN 'tok_view');
 
 query II
@@ -77,37 +125,146 @@ SELECT name, kind, verbs, primary_key FROM vcatbridge_table_permissions('b') ORD
 big_orders	crossing	[select]	[]
 by_tenant	crossing	[select]	[]
 orders	crossing	[select]	[id]
+other_catalog	crossing	[select]	[]
+over_secret	crossing	[select]	[]
+over_view	crossing	[select]	[]
+tenant_orders	crossing	[select]	[]
 
+# `orders` hides tenant 9 when read directly, not below a view.
 query IIII
 SELECT * FROM b.main.big_orders ORDER BY order_id;
 ----
 2	GRACE	150	7
+3	ALAN	250	9
 4	EDSGER	350	7
 
 query I
-SELECT who FROM b.main.big_orders WHERE amount > 200;
+SELECT who FROM b.main.big_orders WHERE amount > 200 ORDER BY who;
 ----
+ALAN
 EDSGER
 
 query I
-SELECT count(*) FROM b.main.big_orders WHERE tenant = 9;
+SELECT count(*) FROM b.main.big_orders;
 ----
-0
+3
+
+query I
+SELECT id FROM b.main.orders ORDER BY id;
+----
+1
+2
+4
 
 # A view whose own plan is an aggregate with an ORDER BY.
 query II
 SELECT * FROM b.main.by_tenant ORDER BY tenant;
 ----
 7	550
+9	250
+
+query III
+SELECT * FROM b.main.tenant_orders ORDER BY id;
+----
+1	ada	7
+2	grace	7
+4	edsger	7
+
+query I
+SELECT count(*) FROM b.main.tenant_orders;
+----
+3
+
+query I
+SELECT count(*) FROM b.main.tenant_orders WHERE tenant = 9;
+----
+0
+
+# The policy on a view does not follow it into another view.
+query II
+SELECT * FROM b.main.over_view ORDER BY id;
+----
+2	grace
+3	alan
+4	edsger
+
+# A table's policy still holds when the table is joined to a view.
+query II
+SELECT v.order_id, o.name FROM b.main.big_orders v JOIN b.main.orders o ON o.id = v.order_id ORDER BY 1;
+----
+2	grace
+4	edsger
+
+query II
+SELECT * FROM b.main.over_secret ORDER BY id;
+----
+1	a
+2	b
+
+statement error
+SELECT * FROM b.main.secret;
+----
+does not exist
+
+statement error
+SELECT * FROM b.main.ungranted_view;
+----
+does not exist
+
+# `av` exists in both catalogs: the bridge's own, and its grants, never stand in for the other.
+query I
+SELECT * FROM b.main.other_catalog ORDER BY id;
+----
+100
+200
+
+statement ok
+SELECT vcatbridge_set_policy('v2_view', 'main.av', 'select', 'true');
+
+query I
+SELECT * FROM b.main.other_catalog ORDER BY id;
+----
+100
+200
+
+statement ok
+SELECT vcatbridge_set_policy('v2_view', 'main.av', 'select', 'id = 1');
+
+query I
+SELECT * FROM b.main.other_catalog ORDER BY id;
+----
+100
+200
+
+query I
+SELECT * FROM b.main.av;
+----
+1
+
+statement ok
+CREATE TABLE memory.main.sink(id INTEGER, name VARCHAR, tenant INTEGER);
+
+statement ok
+SELECT vcatbridge_set_policy('v2_view', 'main.sink', 'insert', 'true');
+
+statement ok
+INSERT INTO b.main.sink SELECT * FROM b.main.tenant_orders;
+
+query I
+SELECT id FROM memory.main.sink ORDER BY id;
+----
+1
+2
+4
 
 # The context stays live after the attach, for a view as for a table.
 statement ok
 SELECT vcatbridge_set_context('v2_view', 'tenant', 9);
 
-query IIII
-SELECT * FROM b.main.big_orders ORDER BY order_id;
+query III
+SELECT * FROM b.main.tenant_orders ORDER BY id;
 ----
-3	ALAN	250	9
+3	alan	9
 
 statement error
 INSERT INTO b.main.big_orders VALUES (9, 'x', 1, 7);
