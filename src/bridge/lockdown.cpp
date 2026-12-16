@@ -134,8 +134,9 @@ void LockdownFunc(DataChunk &args, ExpressionState &state, Vector &result) {
 	SetGlobal(db, "autoload_known_extensions", Value::BOOLEAN(false));
 	SetGlobal(db, "autoinstall_known_extensions", Value::BOOLEAN(false));
 	SetGlobal(db, "allow_community_extensions", Value::BOOLEAN(false));
-	SetGlobal(db, "disabled_filesystems", Value("LocalFileSystem"));
+	// enable_external_access resolves attached database paths through LocalFileSystem, so it goes first.
 	SetGlobal(db, "enable_external_access", Value::BOOLEAN(false));
+	SetGlobal(db, "disabled_filesystems", Value("LocalFileSystem"));
 	SetGlobal(db, "lock_configuration", Value::BOOLEAN(true));
 
 	result.SetVectorType(VectorType::CONSTANT_VECTOR);
