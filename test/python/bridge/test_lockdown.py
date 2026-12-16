@@ -33,6 +33,19 @@ def test_settings_are_applied(source, target):
     assert settings["temp_directory"] == ""
 
 
+def test_local_file_database_attached(target, tmp_path):
+    (tmp_path / "x.txt").write_text("x")
+    target.execute(f"ATTACH '{tmp_path / 'local.duckdb'}' AS local")
+    lockdown(target)
+    assert target.execute(
+        "SELECT current_setting('enable_external_access'), current_setting('lock_configuration')"
+    ).fetchone() == (False, True)
+    with pytest.raises(duckdb.InvalidInputException, match="configuration has been locked"):
+        target.execute("SET memory_limit = '8GB'")
+    with pytest.raises(duckdb.PermissionException, match="LocalFileSystem has been disabled"):
+        target.execute(f"SELECT * FROM read_text('{tmp_path / 'x.txt'}')")
+
+
 def test_attach_after_lockdown(pair):
     source, target = pair
     lockdown(target)
