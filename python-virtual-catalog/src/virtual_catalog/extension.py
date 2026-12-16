@@ -1,7 +1,7 @@
 """Install and load the ``vcatbridge`` and ``vcatprovider`` extensions.
 
 Local builds resolve by name from ``$VIRTUAL_CATALOG_EXT_DIR`` (this repo's
-``build/release/extension``); unset, they install from the GCS bucket. Connections must allow
+``build/release/extension``); unset, they install from the Tigris bucket. Connections must allow
 unsigned extensions.
 """
 
@@ -12,7 +12,7 @@ import duckdb
 
 log = logging.getLogger(__name__)
 
-EXTENSION_REPO = "https://storage.googleapis.com/n6k-duckdb-release"
+EXTENSION_REPO = "https://n6k-duckdb.t3.tigrisfiles.io"
 VIRTUAL_CATALOG_EXT_DIR_ENV = "VIRTUAL_CATALOG_EXT_DIR"
 
 VCATBRIDGE = "vcatbridge"
