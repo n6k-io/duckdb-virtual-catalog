@@ -198,6 +198,7 @@ const case_insensitive_set_t &PushableBuiltins() {
 	    "first_value",
 	    "flatten",
 	    "floor",
+	    "fmod",
 	    "format",
 	    "formatReadableDecimalSize",
 	    "formatReadableSize",

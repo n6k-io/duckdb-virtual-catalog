@@ -1,6 +1,6 @@
 import duckdb
 
-REPO = "https://storage.googleapis.com/n6k-duckdb-release"
+REPO = "https://n6k-duckdb.t3.tigrisfiles.io"
 CONFIG = {"allow_unsigned_extensions": "true"}
 
 

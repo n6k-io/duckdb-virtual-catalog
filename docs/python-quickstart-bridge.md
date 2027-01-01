@@ -3,13 +3,13 @@
 ## 1. Install
 
 ```sh
-pip install duckdb==2.0.0
+pip install duckdb==2.0.1
 ```
 
 ```python
 import duckdb
 
-REPO = "https://storage.googleapis.com/n6k-duckdb-release"
+REPO = "https://n6k-duckdb.t3.tigrisfiles.io"
 
 def connect():
     con = duckdb.connect(config={"allow_unsigned_extensions": "true"})

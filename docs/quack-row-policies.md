@@ -109,7 +109,7 @@ FROM quack_query('quack:localhost:9494', 'SELECT * FROM read_csv(''/etc/passwd''
 
 Same rows as step 3, and no way out to the host.
 
-The threat model, including the leaks it accepts, is in SECURITY.md. It needs DuckDB 2.0.0, and it's submitted as a community extension (https://github.com/duckdb/community-extensions/pull/3570), so it's unsigned until that merges.
+The threat model, including the leaks it accepts, is in SECURITY.md. It needs DuckDB 2.0.1, and it's submitted as a community extension (https://github.com/duckdb/community-extensions/pull/3570), so it's unsigned until that merges.
 
 n6kd is a controller that does all of this in one binary, with policies from a file: `n6kd quack -f schema.sql --perms perms.yml`. https://github.com/n6k-io/n6kd
 

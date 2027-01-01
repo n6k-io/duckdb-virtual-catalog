@@ -25,7 +25,7 @@ def pytest_addoption(parser: Parser) -> None:
         "--from-bucket",
         action="store_true",
         default=False,
-        help="Load extension from GCS bucket instead of local build",
+        help="Load extension from Cloud Bucket instead of local build",
     )
     parser.addoption(
         "--external",

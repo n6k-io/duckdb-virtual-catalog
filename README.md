@@ -7,11 +7,11 @@ Two DuckDB extensions:
 
 ## Install
 
-Requires DuckDB 2.0.0. The extensions aren't signed by DuckDB, so DuckDB must start with unsigned extensions allowed (`duckdb -unsigned`, or
+Requires DuckDB 2.0.1. The extensions aren't signed by DuckDB, so DuckDB must start with unsigned extensions allowed (`duckdb -unsigned`, or
 `duckdb.connect(config={"allow_unsigned_extensions": "true"})` in Python).
 
 ```sql
-INSTALL vcatbridge FROM 'https://storage.googleapis.com/n6k-duckdb-release';
+INSTALL vcatbridge FROM 'https://n6k-duckdb.t3.tigrisfiles.io';
 LOAD vcatbridge;
 ```
 
@@ -19,7 +19,7 @@ Pin a release with `VERSION`: `'v0.1.0'` exactly, `'v0.1'` for the latest `0.1.x
 for the latest `0.x`:
 
 ```sql
-INSTALL vcatbridge FROM 'https://storage.googleapis.com/n6k-duckdb-release' VERSION 'v0.1';
+INSTALL vcatbridge FROM 'https://n6k-duckdb.t3.tigrisfiles.io' VERSION 'v0.1';
 ```
 
 `vcatprovider` installs the same way.
