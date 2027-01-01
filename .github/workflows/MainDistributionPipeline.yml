@@ -18,7 +18,7 @@ jobs:
     name: Build virtual_catalog extension binaries
     uses: duckdb/extension-ci-tools/.github/workflows/_extension_distribution.yml@v2.0-cyanoptera
     with:
-      duckdb_version: v2.0.0
+      duckdb_version: v2.0.1
       ci_tools_version: v2.0-cyanoptera
       extension_name: virtual_catalog
       # coi-only: build wasm_threads, never eh/mvp (they can't load a shared-memory
@@ -107,7 +107,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: virtual_catalog-v2.0.0-extension-linux_amd64
+          name: virtual_catalog-v2.0.1-extension-linux_amd64
           path: /tmp/artifact
       # A missing extension would silently fall back to installing from the bucket.
       - name: Stage built extensions
@@ -134,7 +134,7 @@ jobs:
     name: Code Quality Check
     uses: duckdb/extension-ci-tools/.github/workflows/_extension_code_quality.yml@v2.0-cyanoptera
     with:
-      duckdb_version: v2.0.0
+      duckdb_version: v2.0.1
       ci_tools_version: v2.0-cyanoptera
       extension_name: virtual_catalog
       format_checks: 'format;tidy'
@@ -169,11 +169,11 @@ jobs:
             git clone https://github.com/duckdb/duckdb.git
           fi
           cd duckdb
-          git checkout v2.0.0
+          git checkout v2.0.1
 
       - uses: actions/download-artifact@v4
         with:
-          name: virtual_catalog-v2.0.0-extension-${{ matrix.duckdb_arch }}
+          name: virtual_catalog-v2.0.1-extension-${{ matrix.duckdb_arch }}
           path: /tmp/artifact
 
       - name: Deploy

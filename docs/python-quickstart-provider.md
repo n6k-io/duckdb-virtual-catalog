@@ -3,7 +3,7 @@
 ## 1. Install
 
 ```sh
-pip install duckdb==2.0.0 pyarrow numpy
+pip install duckdb==2.0.1 pyarrow numpy
 ```
 
 ```python
@@ -13,7 +13,7 @@ import operator
 import duckdb
 import pyarrow as pa
 
-REPO = "https://storage.googleapis.com/n6k-duckdb-release"
+REPO = "https://n6k-duckdb.t3.tigrisfiles.io"
 
 con = duckdb.connect(config={"allow_unsigned_extensions": "true"})
 con.execute(f"INSTALL vcatprovider FROM '{REPO}'")

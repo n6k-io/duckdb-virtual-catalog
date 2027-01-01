@@ -9,14 +9,14 @@ of it. Clients only see the tables and rows you share.
 ## 1. Install
 
 ```sh
-pip install duckdb==2.0.0
+pip install duckdb==2.0.1
 ```
 
 ```python
 import duckdb
 
 # n6k's extension repository
-REPO = "https://storage.googleapis.com/n6k-duckdb-release"
+REPO = "https://n6k-duckdb.t3.tigrisfiles.io"
 
 
 def connect():
